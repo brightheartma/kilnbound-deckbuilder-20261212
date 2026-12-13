@@ -10,8 +10,18 @@ header strong{font-size:24px;letter-spacing:1px;color:#ffe0a0}header button{font
 .intent{top:0;background:var(--blue);color:white;font:700 22px/39px Georgia;border:3px solid var(--paper);border-radius:20px 4px;box-shadow:0 0 0 2px var(--navy);min-width:156px;height:44px;padding:0 13px}.intent b{font-size:30px}.Strike{background:#c41e13;min-width:182px;font-size:25px;box-shadow:0 0 0 2px #75170f,0 0 0 4px #ffbc52}.Strike b{font-size:32px;color:#fff2bb}.Burn{background:#993b16}.Charge{background:#853710}
 .figure{position:absolute;left:12px;bottom:65px;width:260px;height:172px;transform-origin:50% 100%}
 .figure img{object-position:center bottom;filter:drop-shadow(1px 2px 1px #50302147)}
+.rest,.gesture{position:absolute;inset:0;display:block;transform-origin:center bottom;pointer-events:none}
+.figure .echo img{filter:brightness(1.35) sepia(1) saturate(5) hue-rotate(349deg) drop-shadow(-3px 0 1px #ffba15) drop-shadow(2px 0 0 #963204)}
+.actor[data-pose="attack"] .figure{z-index:2}
+@media(prefers-reduced-motion:no-preference){
+ .rest{animation:breathe 2.55s ease-in-out infinite alternate}
+ .actor[data-foe="1"] .rest{animation-delay:-1.4s}
+ .actor:has(.Charge,.Strike) .rest{animation:coil 1.65s ease-in-out infinite alternate}
+}
+@keyframes breathe{from{transform:scale(1.008,.984)}to{transform:scale(.994,1.006)}}
+@keyframes coil{from{transform:scale(1,.965) rotate(-1.2deg)}to{transform:scale(1.025,.985) rotate(1.5deg)}}
 .actor[data-skin="0"] .figure{height:154px}.actor[data-skin="4"] .figure{height:174px}
-.boss .figure{width:178px;left:53px;height:223px}.boss .intent{left:-52px;top:12px}
+.boss .figure{width:203px;left:44px;height:222px}.boss .intent{left:-72px;top:12px}
 .court{position:absolute;z-index:-1;inset:113px 0 290px;overflow:hidden}.court .back img{object-position:50% 84%}
 .court:after{content:'';position:absolute;inset:0;background:linear-gradient(#fff6dc29,#fff8e00a 60%,transparent)}
 main[data-aim="resources"] :is(.meter .gauge,.spark){box-shadow:0 0 0 4px #ffbe25,0 0 15px 7px #ffb623}

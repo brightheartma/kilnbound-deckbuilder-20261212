@@ -1,4 +1,4 @@
-import {spot,advanceKilnwright,impactPauseMs} from '../render/arena.js';
+import {spot,showCardPose,brace,smash,releasePoses,contactMs,impactPauseMs} from '../render/arena.js';
 const canvas=document.querySelector('#effects'),g=canvas.getContext('2d');
 const ink='#13223e',gold='#ffac0e',red='#d43217',blue='#1d57ae';
 let events=[],aim=null,lock=null,frame=0;
@@ -6,7 +6,11 @@ const motionPreference=matchMedia('(prefers-reduced-motion: reduce)');
 let reduced=motionPreference.matches;
 motionPreference.addEventListener('change',event=>{
  reduced=event.matches;
- if(reduced)events=events.filter(e=>e.type!=='chips');
+ if(reduced){
+  releasePoses();
+  events=events.filter(e=>e.type!=='chips'&&e.type!=='cinders');
+  for(const el of document.querySelectorAll('#scene,.figure'))for(const job of el.getAnimations())job.cancel();
+ }
  wake();
 });
 export function targetRing(r,ids,from){
@@ -35,9 +39,9 @@ function highlight(unit,now){
 }
 export function clearFX(){events=[];aim=lock=null;g.clearRect(0,0,1200,750)}
 function wake(){if(!frame)frame=requestAnimationFrame(paint)}
-function add(type,x,y,text='',duration=820,tint=gold){
+function add(type,x,y,text='',duration=820,tint=gold,delay=0){
  if(type==='num')events=events.filter(e=>e.type!=='num'||Math.abs(e.x-x)>45||Math.abs(e.y-y)>25);
- events.push({type,x,y,text,duration,tint,start:performance.now()});wake()}
+ events.push({type,x,y,text,duration,tint,start:performance.now()+delay});wake()}
 function trace(d,color,width,edge=3){
  const p=new Path2D(d);g.lineJoin='round';g.lineCap='round';
  if(edge){g.strokeStyle=ink;g.lineWidth=width+edge;g.stroke(p)}
@@ -66,16 +70,29 @@ function porcelainSpray(t){
   g.restore();
  }
 }
-function recoil(figure,loss){
+function recoil(figure,loss,delay){
  const distance=Math.min(19,9+Math.round(loss*.7));
  const recoveryMs=350;
  figure.animate([
   {transform:'translateX(0)',filter:'brightness(4)'},
   {transform:'translateX(0)',filter:'brightness(4)',offset:impactPauseMs/recoveryMs,easing:'ease-out'},
-  {transform:`translateX(${distance}px) rotate(2deg)`,filter:'none',offset:.4,easing:'ease-in-out'},
+  {transform:`translateX(${distance}px) rotate(4deg) scale(.97,.96)`,filter:'none',offset:.4,easing:'ease-in-out'},
   {transform:'translateX(-2px) rotate(-.6deg)',filter:'none',offset:.76,easing:'ease-out'},
   {transform:'translateX(0)',filter:'none'}
- ],recoveryMs);
+ ],{duration:recoveryMs,delay});
+}
+function hammerBurst(){
+ if(reduced)return;
+ add('cinders',914,252,'',700);
+ document.querySelector('#scene').animate([0,-14,11,-8,5,-2,0].map(v=>({transform:`translate(${v}px,${v*.52}px)`})),325);
+}
+function cinders(t){
+ for(let i=0;i<29;i++){
+  const a=2.4*i,dx=Math.cos(a),dy=Math.sin(a),r=45+(94+i%7*10)*Math.sqrt(t);
+  const x=r*dx,y=r*dy*.55-21*t;
+  trace(`M${x} ${y}l${dx*19} ${dy*12}`,i%3?red:gold,4,3);
+  trace(`M${x} ${y}l${dx*8} ${dy*5}`,'#fff7b1',2,0);
+ }
 }
 function slash(t){
  g.rotate(-.12+t*.18);g.scale(1,.83);
@@ -89,12 +106,17 @@ function slash(t){
  }
 }
 function shield(t){
+ // Frame the outstretched palm. Keep the eyes and the held/cracked readout clear.
+ g.translate(69,-9);g.scale(.67,.88);
  for(let i=0;i<3;i++){
   const r=67+32*Math.min(1,t*4)+i*10;
   const path=Array.from({length:6},(_,k)=>`${k?'L':'M'}${r*Math.sin(k*Math.PI/3)} ${r*Math.cos(k*Math.PI/3)}`).join('')+'Z';
-  if(!i){g.fillStyle='#38bffd44';g.fill(new Path2D(path));}trace(path,i%2?'#a8fcff':blue,i===1?7:3);
+  if(!i){g.fillStyle='#38bffd26';g.fill(new Path2D(path));}trace(path,i%2?'#a8fcff':blue,i===1?6:3);
  }
- for(let i=0;i<4;i++){g.save();g.translate(0,72-i*33-55*t);g.scale(1,.17);ring(0,0,126+i*9,'#b6fbff',5);g.restore()}
+ for(let i=0;i<3;i++){
+  g.save();g.globalAlpha*=.78;g.translate(-100,108-i*16-18*t);
+  g.scale(1,.095);ring(0,0,146+42*t+i*9,'#b6fbff',5);g.restore();
+ }
 }
 // Center on the open space between figures. The hand stays readable through
 // the red wash; splintering gold is strongest along the edge of the screen.
@@ -126,7 +148,7 @@ function overheat(t,paired){
  }
  g.restore();
  // A single seal carries both the burst and the reset, above the report.
- g.translate(cx,-98);g.rotate(-.055);if(paired)g.scale(.64,.8);
+ g.translate(cx,-98);g.rotate(-.055);if(paired)g.scale(.64,.8);else g.scale(.88,.94);
  g.fillStyle='#a92213';g.strokeStyle=ink;g.lineWidth=10;
  g.fillRect(-204,-59,408,118);g.strokeRect(-204,-59,408,118);
  g.strokeStyle='#ffcb54';g.lineWidth=3;g.strokeRect(-198,-53,396,106);
@@ -138,11 +160,12 @@ function paint(now){
  events=events.filter(e=>now-e.start<e.duration);
  for(const e of events){
   const elapsed=now-e.start;
+  if(elapsed<0)continue;
   // The first frame of a slash holds still; ceramic debris releases on contact.
   const delay=e.type==='slash'||e.type==='chips'?impactPauseMs:0;
   if(e.type==='chips'&&elapsed<delay)continue;
   const t=Math.max(0,(elapsed-delay)/Math.max(1,e.duration-delay));g.save();
-  if(e.type==='slash'||e.type==='shield'||e.type==='chips'){
+  if(['slash','shield','chips','cinders'].includes(e.type)){
    g.beginPath();g.rect(0,185,1200,178);g.clip();
   }
   g.translate(e.x,e.y);
@@ -152,34 +175,49 @@ function paint(now){
    g.rect(-160,-244,86,56);g.rect(-600,-244,160,57);g.rect(440,-244,160,57);g.clip()}
   g.globalAlpha=Math.min(1,(1-t)*3);
   if(e.type==='chips')porcelainSpray(t);
-  else if(e.type==='slash')slash(t);else if(e.type==='shield')shield(t);else if(e.type==='blast')overheat(t,e.text==='paired');
+  else if(e.type==='cinders')cinders(t);
+  else if(e.type==='slash')slash(reduced ? .42 : t);
+  else if(e.type==='shield'){
+   // In twin encounters only the leading edge fits left of the blast seal.
+   if(e.text==='paired'){g.translate(26,0);g.scale(.32,1);}
+   shield(reduced ? .5 : t);
+  }
+  else if(e.type==='blast')overheat(reduced ? .5 : t,e.text==='paired');
   else mark(e.text,0,reduced?0:-49*Math.sin(t*Math.PI)+t*13,e.text.length>5?28:45,e.tint);
   g.restore();
  }
  if(events.length||lock&&!reduced)wake();
 }
 export function impact(r,e){
- if(e.c.hit&&e.hits.length)advanceKilnwright(r,e.target);
- if(e.shield){add('shield',spot(r,-1),274,'',745);add('num',387,306,'+'+e.shield,920,'#88eeff')}
+ const pose=showCardPose(e);
+ const contact=pose==='attack'&&!reduced&&!e.blast?contactMs:0;
+ if(e.shield)add('num',387,306,'+'+e.shield,920,'#88eeff');
  if(e.blast){
   events=[];add('blast',600,375,r.foes.length>1?'paired':'solo',1190);
-  if(!reduced)document.querySelector('#scene').animate([0,-12,10,-7,3,0].map(v=>({transform:`translate(${v}px,${v/2}px)`})),315);
-  add('num',109,298,e.self?'−'+e.self+' HP':'GLAZE',1190,e.self?'#fff2bc':'#87f8ff');
-  if(!e.self)add('num',109,342,'HELD',1190,'#fff2bc');
+  if(document.querySelector('.actor.boss'))hammerBurst();
+  else if(!reduced)document.querySelector('#scene').animate([0,-12,10,-7,3,0].map(v=>({transform:`translate(${v}px,${v/2}px)`})),315);
+ }
+ if(pose==='guard')add('shield',spot(r,-1),274,e.blast&&r.foes.length>1?'paired':'',e.blast?1000:690);
+ if(e.blast){
+  add('num',98,298,e.self?'−'+e.self+' HP':'GLAZE',1190,e.self?'#fff2bc':'#87f8ff');
+  if(!e.self)add('num',98,342,'HELD',1190,'#fff2bc');
  }
  for(const h of e.hits){
   const x=spot(r,h.j);
-  if(!e.blast&&e.c.hit)add('slash',x-61,274,'',610);
-  if(!reduced&&h.loss)add('chips',x,282,'',impactPauseMs+325);
-  if(h.loss)add('num',x+129,285,'−'+h.loss,945,'#ffcd56');
+  if(!e.blast&&e.c.hit)add('slash',x-61,274,'',610,gold,contact);
+  if(!reduced&&h.loss)add('chips',x,282,'',impactPauseMs+325,gold,contact);
+  if(h.loss)add('num',x+129,285,'−'+h.loss,945,'#ffcd56',contact);
   if(e.blast&&h.loss===e.blast&&!e.c.hit)add('num',x+129,327,'AOE',945,'#ffe5a6');
   const node=document.querySelector(`[data-foe="${h.j}"] .figure`);
-  if(node?.animate&&!reduced)recoil(node,h.loss);
+  if(node?.animate&&!reduced)recoil(node,h.loss,contact);
  }
- if(!e.blast&&e.before!==e.after)add('num',428,245,(e.after>e.before?'+':'')+(e.after-e.before)+' Heat',900,e.c.cool?'#89eaff':gold);
+ if(!e.blast&&e.before!==e.after)add('num',pose==='attack'?502:455,248,(e.after>e.before?'+':'')+(e.after-e.before)+' Heat',900,e.c.cool?'#89eaff':gold);
 }
 export function receive(result){
  if(result.loss)add('num',145,260,'−'+result.loss,860,'#ffac8d');
- if(result.blocked){add('shield',spot(null,-1),274,'',650);add('num',424,297,'Block '+result.blocked,925,'#9cffff')}
- if(result.beats.some(b=>b.action==='Strike'))add('slash',266,272,'',480);
+ if(result.blocked){brace();add('shield',spot(null,-1),274,'',650);add('num',424,297,'Block '+result.blocked,925,'#9cffff')}
+ if(result.beats.some(b=>b.action==='Strike')){
+  if(document.querySelector('.actor.boss')){smash();hammerBurst()}
+  add('slash',266,272,'',480);
+ }
 }

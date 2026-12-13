@@ -3,7 +3,7 @@ import {mount} from './core/assets.js';
 import {enter,choose,finish} from './mechanics/journey.js';
 import {face} from './mechanics/cards.js';
 import {play,endTurn,costError,recipients,directed} from './mechanics/combat.js';
-import {arena} from './render/arena.js';
+import {arena,windup,releasePoses} from './render/arena.js';
 import {chamberMap} from './render/map-view.js';
 import {top,report,outcome} from './hud/hud.js';
 import {workshop,modal} from './hud/workshop.js';
@@ -19,6 +19,7 @@ function resize(){stage.style.setProperty('--scale',Math.min(innerWidth/1200,inn
 function write(line){const el=document.querySelector('#forecast');if(el)el.textContent=line}
 function lock(ms,done){busy=true;stage.dataset.busy='1';setTimeout(()=>{busy=false;stage.dataset.busy='0';done?.()},ms)}
 function draw(){
+ releasePoses();
  hover=null;stage.dataset.aim='idle';
  const mode=run.mode;stage.dataset.mode=mode;stage.dataset.room=run.room;stage.dataset.turn=run.turn||0;
  if(mode==='combat'&&!run.foes[target]?.hp)target=run.foes.findIndex(e=>e.hp);
@@ -50,7 +51,7 @@ function command(key){
   const event=endTurn(run);notice=`Turn resolved　·　${event.blocked} blocked　·　${event.loss} HP lost`;
   draw();receive(event);sound(event.loss?'forge':event.blocked?'quench':'deal');resolve(530);
  });
- for(const el of scene.querySelectorAll('[data-foe] .figure'))el.animate([{transform:'translateX(0)'},{transform:'translateX(14px)'},{transform:'translateX(-22px)'}],300);
+ windup(run.foes);
 }
 function aimAt(i,from){
  hover=i==null?null:{i,from};

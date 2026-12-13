@@ -28,8 +28,22 @@ for(const [index,shot] of shots.entries())test('play to '+shot.name,()=>{
   }
   finish(r);
  }
- if(index===0){assert.equal(r.mode,'combat');assert.ok(r.turn>1&&r.room>=3&&event.c.hit&&r.foes.filter(e=>e.hp).length===2);assert.ok(r.hand.some((c,i)=>face(c,r.heat).fired&&!costError(r,i)));}
- if(index===1)assert.ok(event.blast&&event.self&&r.heat===3);
+ if(index===0){
+  assert.equal(r.mode,'combat');assert.ok(r.turn>1&&r.room>=3&&event.c.hit&&r.foes.filter(e=>e.hp).length===2);
+  assert.ok(r.hand.some((c,i)=>face(c,r.heat).fired&&!costError(r,i)));
+  assert.ok(r.glaze>0&&event.incoming.blocked>0,'cover must show active protection');
+  assert.ok(event.incoming.beats.some(b=>b.action==='Strike'&&b.value>0));
+  assert.equal(r.hand.length,5);assert.equal(new Set(r.hand.map(c=>c.id)).size,5);
+  assert.ok(!event.blast&&event.after>event.before&&event.hits.some(h=>h.loss>0));
+ }
+ if(index===1){
+  assert.equal(r.room,9);assert.equal(r.mode,'combat');assert.ok(r.foes[0].hp>0);
+  assert.ok(event.blast&&r.heat===3&&r.hand.length>0);
+  assert.equal(event.self>0,r.glaze===0);
+ }
  if(index===2)assert.ok(r.mode==='map'&&next(r.room).length===2);
- if(index===3)assert.ok(r.mode==='victory'&&r.hp>0&&r.stats.upgrades&&r.stats.wins>=3);
+ if(index===3){
+  assert.ok(r.mode==='victory'&&r.hp>0&&r.stats.upgrades&&r.stats.wins>=3);
+  assert.ok(r.stats.safe>0,'show a journey that protected against cracking');
+ }
 });

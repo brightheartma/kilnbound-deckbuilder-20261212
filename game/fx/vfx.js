@@ -9,8 +9,11 @@ export function targetRing(r,ids,from){
 }
 function highlight(unit,now){
  const {x,self}=unit, hue=self?'#31ddff':'#fcb534';
- g.save();g.translate(x,357);g.scale(1,.095);g.rotate(reduced?0:now/900);
- g.setLineDash([42,21]);ring(0,0,112,self?'#0cbce6':blue,12);g.restore();
+ g.save();g.translate(x,354);
+ g.beginPath();g.ellipse(0,0,113,10,0,0,2*Math.PI);
+ g.strokeStyle=ink;g.lineWidth=6;g.stroke();g.strokeStyle=self?'#0cbce6':'#367cfd';g.lineWidth=3;g.stroke();
+ g.scale(1,.085);g.rotate(reduced?0:now/900);
+ g.setLineDash([44,23]);ring(0,0,121,hue,11);g.restore();
  if(!aim)return;
  g.save();g.beginPath();g.rect(0,183,1200,250);
  for(const bar of document.querySelectorAll('.actor .vital,.actor .status:not(:empty)')){
@@ -57,33 +60,41 @@ function shield(t){
  }
  for(let i=0;i<4;i++){g.save();g.translate(0,72-i*33-55*t);g.scale(1,.17);ring(0,0,126+i*9,'#b6fbff',5);g.restore()}
 }
-function overheat(t){
- // A fired vermilion stamp interrupts the hand without covering the forecast.
- g.fillStyle='#9d2919';g.fillRect(-600,101,1200,274);
- g.fillStyle='#cd4323';
- for(let i=0;i<12;i++){
-  const x=i*119-707;
-  g.beginPath();g.moveTo(0,0);g.lineTo(x,375);g.lineTo(x+52,375);g.closePath();g.fill();
+// Center on the open space between figures. The hand stays readable through
+// the red wash; splintering gold is strongest along the edge of the screen.
+function overheat(t,paired){
+ const k=Math.min(1,t*4),cx=paired?-156:0;
+ const wash=g.createLinearGradient(0,100,0,350);
+ wash.addColorStop(0,'#ef451738');wash.addColorStop(.48,'#ad170f25');wash.addColorStop(1,'#bf220c60');
+ g.fillStyle=wash;g.fillRect(-600,100,1200,250);
+ g.save();g.beginPath();g.rect(-600,-375,1200,750);
+ g.rect(-413,-185,135,96);g.rect(270,-185,121,95);
+ if(paired)g.rect(-26,-179,112,89);
+ g.clip('evenodd');
+ ring(cx,-99,70+165*k,gold,10);ring(cx,-99,48+166*k,red,4);
+ for(let i=0;i<30;i++){
+  const a=i*Math.PI/15,dx=Math.cos(a),dy=Math.sin(a),radius=110+(117+i%5*12)*k;
+  trace(`M${cx+radius*dx} ${-99+radius*dy}l${dx*13} ${dy*13}`,i%2?gold:red,4,2);
  }
- g.fillStyle=ink;g.fillRect(-222,157,444,133);
- g.strokeStyle=gold;g.lineWidth=4;g.strokeRect(-214,165,428,117);
- mark('KILN RESET',0,213,30,'#ffeab5');mark('10  →  3 HEAT',0,263,44,'#ffc437');
- const k=Math.min(1,t*4);
- ring(0,-97,60+139*k,gold,10);ring(0,-97,46+130*k,red,4);
- g.save();g.beginPath();g.rect(-600,-375,1200,750);g.rect(-237,138,474,174);
- // Keep the kilnwright and Sovereign faces clear along the central shock front.
- g.rect(-398,-181,129,87);g.rect(277,-181,108,80);g.clip('evenodd');
- for(let i=0;i<14;i++){
-  g.save();g.rotate(i*2*Math.PI/14);
-  let x=740,y=0;
-  for(let h=0;h<10;h++){
-   const dx=-(48+12*Math.sin(i*33+h))*k,dy=(h%2?1:-1)*(18+19*Math.cos(h*27+i))*k;
-   trace(`M${x} ${y}l${dx} ${dy}`,gold,9-h*.58,5);
+ for(let i=0;i<18;i++){
+  g.save();g.rotate((i+.23)*Math.PI/9);
+  let x=730,y=0;
+  for(let h=0;h<12;h++){
+   const dx=-(47+13*Math.sin(i*33+h))*k,dy=(h%2?1:-1)*(21+17*Math.cos(h*27+i))*k;
+   const bend=7*Math.sin(h*3+i*5);
+   const path=`M${x} ${y}l${dx*.38} ${dy*.38+bend}l${dx*.62} ${dy*.62-bend}`;
+   trace(path,gold,10-h*.73,3.5);trace(path,'#fff1b1',Math.max(1,4-h*.3),0);
    if(h%3===1)trace(`M${x} ${y}l${dx*.6} ${-dy}l-30 ${-dy*.3}`,gold,3);
    x+=dx;y+=dy;
   }g.restore();
  }
- g.restore();g.translate(0,-53);g.scale(.9,.9);g.rotate(-.061);g.fillStyle='#a82716';g.strokeStyle=ink;g.lineWidth=9;g.fillRect(-266,-92,532,114);g.strokeRect(-266,-92,532,114);g.strokeStyle=gold;g.lineWidth=3;g.strokeRect(-259,-85,518,100);mark('OVERHEAT!',0,-10,73,'#fff3bd');
+ g.restore();
+ // A single seal carries both the burst and the reset, above the report.
+ g.translate(cx,-98);g.rotate(-.055);if(paired)g.scale(.64,.8);
+ g.fillStyle='#a92213';g.strokeStyle=ink;g.lineWidth=10;
+ g.fillRect(-204,-59,408,118);g.strokeRect(-204,-59,408,118);
+ g.strokeStyle='#ffcb54';g.lineWidth=3;g.strokeRect(-198,-53,396,106);
+ mark('OVERHEAT!',0,0,58,'#fff4ce');mark('10 → 3 HEAT',0,41,36,'#ffcd45');
 }
 function paint(now){
  frame=0;g.clearRect(0,0,1200,750);
@@ -97,11 +108,11 @@ function paint(now){
   }
   g.translate(e.x,e.y);
   if(e.type==='blast'){// Reserve the rule ribbon, intent badges, vitals and action report.
-   g.beginPath();g.rect(-600,-187,1200,176);g.rect(-600,100,1200,275);
+   g.beginPath();g.rect(-600,-187,1200,176);g.rect(-600,100,1200,249);
    g.rect(-600,-293,64,106);g.rect(536,-293,64,106);g.rect(-600,-11,64,111);g.rect(536,-11,64,111);
-   g.rect(-160,-244,115,57);g.rect(-600,-244,160,57);g.rect(440,-244,160,57);g.clip()}
+   g.rect(-160,-244,86,56);g.rect(-600,-244,160,57);g.rect(440,-244,160,57);g.clip()}
   g.globalAlpha=Math.min(1,(1-t)*3);
-  if(e.type==='slash')slash(t);else if(e.type==='shield')shield(t);else if(e.type==='blast')overheat(t);
+  if(e.type==='slash')slash(t);else if(e.type==='shield')shield(t);else if(e.type==='blast')overheat(t,e.text==='paired');
   else mark(e.text,0,reduced?0:-49*Math.sin(t*Math.PI)+t*13,e.text.length>5?28:45,e.tint);
   g.restore();
  }
@@ -110,14 +121,16 @@ function paint(now){
 export function impact(r,e){
  if(e.shield){add('shield',spot(r,-1),274,'',745);add('num',387,306,'+'+e.shield,920,'#88eeff')}
  if(e.blast){
-  events=[];add('blast',600,375,'',1190);
+  events=[];add('blast',600,375,r.foes.length>1?'paired':'solo',1190);
   if(!reduced)document.querySelector('#scene').animate([0,-12,10,-7,3,0].map(v=>({transform:`translate(${v}px,${v/2}px)`})),315);
-  add('num',120,276,e.self?'−'+e.self+' HP':'SAFE',1190,'#fff2bc');
+  add('num',109,298,e.self?'−'+e.self+' HP':'GLAZE',1190,e.self?'#fff2bc':'#87f8ff');
+  if(!e.self)add('num',109,342,'HELD',1190,'#fff2bc');
  }
  for(const h of e.hits){
   const x=spot(r,h.j);
   if(!e.blast&&e.c.hit)add('slash',x-61,274,'',610);
   if(h.loss)add('num',x+129,285,'−'+h.loss,945,'#ffcd56');
+  if(e.blast&&h.loss===e.blast&&!e.c.hit)add('num',x+129,327,'AOE',945,'#ffe5a6');
   const node=document.querySelector(`[data-foe="${h.j}"] .figure`);
   if(node&&!reduced)node.animate([{filter:'brightness(4)',transform:'translateX(0)'},{filter:'brightness(4)',transform:'translateX(0)',offset:55/350},{transform:'translateX(19px)',filter:'none',offset:.4},{transform:'translateX(0)'}],350);
  }

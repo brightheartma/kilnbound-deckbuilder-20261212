@@ -7,7 +7,7 @@ header strong{font-size:24px;letter-spacing:1px;color:#ffe0a0}header button{font
 .gauge{display:flex;gap:4px;transform:skew(-12deg);padding:4px;background:var(--navy)}.gauge i{width:41px;height:22px;background:#b1c9cf;text-align:center;font:bold 16px/22px Georgia}.gauge .lit{background:#ffa619}.gauge i:nth-child(n+6).lit{background:#ef5426;color:white}.gauge i:nth-child(6){border-left:5px solid #ffeb90}.gauge i:last-child{background:#bc201b;color:white}
 .actor{position:absolute;width:284px;top:136px;height:290px;transform:translateX(-50%);background:none;border:0;padding:0}
 .intent,.status,.vital{position:absolute;left:50%;transform:translateX(-50%);white-space:nowrap;z-index:3}
-.intent{top:0;background:var(--blue);color:white;font:700 22px/39px Georgia;border:3px solid var(--paper);border-radius:20px 4px;box-shadow:0 0 0 2px var(--navy);min-width:156px;height:44px;padding:0 13px}.intent b{font-size:30px}.Strike,.Burn{background:#b7261a}.Charge{background:#853710}
+.intent{top:0;background:var(--blue);color:white;font:700 22px/39px Georgia;border:3px solid var(--paper);border-radius:20px 4px;box-shadow:0 0 0 2px var(--navy);min-width:156px;height:44px;padding:0 13px}.intent b{font-size:30px}.Strike{background:#c41e13;min-width:182px;font-size:25px;box-shadow:0 0 0 2px #75170f,0 0 0 4px #ffbc52}.Strike b{font-size:32px;color:#fff2bb}.Burn{background:#993b16}.Charge{background:#853710}
 .figure{position:absolute;left:12px;bottom:65px;width:260px;height:172px;transform-origin:50% 100%}
 .figure img{object-position:center bottom;filter:drop-shadow(1px 2px 1px #50302147)}
 .actor[data-skin="0"] .figure{height:154px}.actor[data-skin="4"] .figure{height:174px}

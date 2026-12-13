@@ -20,3 +20,17 @@ test('overheat warns on every live foe even for a pure heat source',()=>{
  assert.equal(typeof combat.recipients,'function');
  assert.deepEqual(combat.recipients(r,face({id:5},9),0),[0,1]);
 });
+
+test('a single Ember Stroke strikes only its target while both foes take the heat wave',()=>{
+ for(const target of [0,1]){
+  const r=newRun(27);r.relics=[];combat.begin(r,[1,2]);r.heat=8;r.glaze=3;
+  const slot=r.hand.findIndex(c=>c.id===0);
+  assert.notEqual(slot,-1);
+  const before=r.foes.map(foe=>foe.hp);
+  const event=combat.play(r,slot,target);
+  assert.equal(event.blast,14);assert.equal(event.c.hit,12);
+  assert.deepEqual(r.foes.map((foe,j)=>before[j]-foe.hp),target===0?[26,14]:[14,26]);
+  assert.deepEqual(r.foes.map(foe=>foe.burn),[3,3]);
+  assert.equal(event.self,0);assert.equal(r.stats.safe,1);assert.equal(r.heat,3);
+ }
+});

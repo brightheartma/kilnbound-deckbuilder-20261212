@@ -5,6 +5,25 @@ import {intent} from '../mechanics/enemies.js';
 import {fan} from './card-view.js';
 import {meter,report,scaleLine} from '../hud/hud.js';
 export const spot=(r,j)=>j===-1?260:r.foes.length===1?929:630+308*j;
+
+// Move the painting, not its button: the hit area, intent and aim point stay fixed.
+export const impactPauseMs=55;
+const strideMs=250;
+export function advanceKilnwright(run, target){
+ // A killing blow may already have removed the foe's DOM node. Use its slot,
+ // not its element, and never move a stale actor after leaving combat.
+ if(run.mode!=='combat'||!run.foes[target])return;
+ const figure=document.querySelector('main[data-mode="combat"] [data-unit="-1"] .figure');
+ if(!figure?.animate||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+ const reach=Math.min(15,Math.round((spot(run,target)-spot(run,-1))*.03));
+ figure.animate([
+  {transform:'translateX(0)',easing:'ease-out'},
+  {transform:`translateX(${reach}px) rotate(1.6deg)`,offset:impactPauseMs/strideMs,easing:'ease-in-out'},
+  {transform:'translateX(-1px) rotate(-.4deg)',offset:.78,easing:'ease-out'},
+  {transform:'translateX(0)'}
+ ],{duration:strideMs});
+}
+
 function actor(r,j,target){
  const player=j===-1, e=player?r:r.foes[j], id=player?4:e.id;
  if(!e.hp)return '';

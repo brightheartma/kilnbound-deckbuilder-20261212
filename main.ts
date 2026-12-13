@@ -1,11 +1,12 @@
 import {cpSync, mkdirSync, readFileSync, readdirSync, writeFileSync} from 'node:fs';
 import {join} from 'node:path';
 import {fileURLToPath} from 'node:url';
+import {dimensions} from './evidence.ts';
 import {buildDossier} from './vendor/makefun-game.ts';
 
 const root=fileURLToPath(new URL('.',import.meta.url));
 const output=process.env.MAKEFUN_OUTPUT_DIR || '/output';
-const sequence=['01-combat-cover.png','02-overheat-consequence.png','03-chamber-map.png','04-victory-summary.png'];
+const sequence=["01-combat-cover.jpg", "02-overheat-consequence.jpg", "03-chamber-map.jpg", "04-victory-summary.jpg"];
 function checkEvidence(){
  const folder=join(root,'screenshots');
  const images=readdirSync(folder).sort();
@@ -15,8 +16,9 @@ function checkEvidence(){
  for(const [i,name] of images.entries()){
   const bytes=readFileSync(join(folder,name));
   if(shots[i].name!==name||!shots[i].query.startsWith('?seed=')||!shots[i].actions.length)throw Error('Replay missing: '+name);
-  if(bytes.length>262144||bytes.length<33||bytes.toString('hex',0,8)!=='89504e470d0a1a0a'||bytes.toString('ascii',12,16)!=='IHDR'||bytes.toString('ascii',bytes.length-8,bytes.length-4)!=='IEND')throw Error('Invalid PNG: '+name);
-  const width=bytes.readUInt32BE(16),height=bytes.readUInt32BE(20);
+  if(bytes.length>262144)throw Error('JPEG over 256 KiB: '+name);
+  const [width,height]=dimensions(bytes);
+  if(shots[i].viewport?.[0]!==width||shots[i].viewport?.[1]!==height)throw Error('Viewport mismatch: '+name);
   if(width>1280||height<480||width*5!==height*8)throw Error('Expected 16:10 landscape: '+name);
  }
 }

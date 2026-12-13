@@ -1,7 +1,8 @@
 import {newRun} from './core/state.js';
 import {mount} from './core/assets.js';
 import {enter,choose,finish} from './mechanics/journey.js';
-import {play,endTurn,costError} from './mechanics/combat.js';
+import {face} from './mechanics/cards.js';
+import {play,endTurn,costError,recipients,directed} from './mechanics/combat.js';
 import {arena} from './render/arena.js';
 import {chamberMap} from './render/map-view.js';
 import {top,report,outcome} from './hud/hud.js';
@@ -13,17 +14,18 @@ const stage=document.querySelector('main'),scene=document.querySelector('#scene'
 const randomSeed=()=>crypto.getRandomValues(new Uint32Array(1))[0];
 const supplied=new URLSearchParams(location.search).get('seed');
 let run=newRun(supplied!==null&&/^\d+$/.test(supplied)&&Number(supplied)<=0xffffffff?Number(supplied):randomSeed());
-let target=0,drag=null,panel='',busy=false,notice='';
+let target=0,drag=null,panel='',busy=false,notice='',hover=null;
 function resize(){stage.style.setProperty('--scale',Math.min(innerWidth/1200,innerHeight/750))}
 function write(line){const el=document.querySelector('#forecast');if(el)el.textContent=line}
 function lock(ms,done){busy=true;stage.dataset.busy='1';setTimeout(()=>{busy=false;stage.dataset.busy='0';done?.()},ms)}
 function draw(){
+ hover=null;stage.dataset.aim='idle';
  const mode=run.mode;stage.dataset.mode=mode;stage.dataset.room=run.room;stage.dataset.turn=run.turn||0;
  if(mode==='combat'&&!run.foes[target]?.hp)target=run.foes.findIndex(e=>e.hp);
  if(mode!=='combat'||panel||target<0)clearFX();
  scene.innerHTML=top(run,muted)+(panel==='map'?chamberMap(run,true):mode==='map'?chamberMap(run):mode==='combat'?arena(run,target):['victory','defeat'].includes(mode)?ending(run):workshop(run));
  overlay.hidden=!panel||panel==='map';overlay.innerHTML=overlay.hidden?'':modal(run,panel);
- if(mode==='combat'&&!panel&&target>=0){targetRing(run,target,null);write(notice||report(run,null,target))}
+ if(mode==='combat'&&!panel&&target>=0){aimAt(null,null);write(notice||report(run,null,target))}
 }
 function resolve(ms){
  const over=!run.hp||!run.foes.some(e=>e.hp);
@@ -50,10 +52,20 @@ function command(key){
  });
  for(const el of scene.querySelectorAll('[data-foe] .figure'))el.animate([{transform:'translateX(0)'},{transform:'translateX(14px)'},{transform:'translateX(-22px)'}],300);
 }
+function aimAt(i,from){
+ hover=i==null?null:{i,from};
+ const c=i==null?null:face(run.hand[i],run.heat);
+ const ids=c?recipients(run,c,target):target>=0?[target]:[];
+ stage.dataset.aim=c?ids.length?ids.join(','):'resources':'idle';
+ scene.querySelectorAll('[data-unit]').forEach(b=>b.classList.toggle('locked',ids.includes(+b.dataset.unit)));
+ targetRing(run,ids,from);
+ if(c)write(report(run,i,target));
+}
 function select(j){
  if(!run.foes[j]?.hp)return;
- target=j;scene.querySelectorAll('[data-foe]').forEach(b=>b.classList.toggle('locked',+b.dataset.foe===j));
- targetRing(run,j,drag?.from);write(report(run,drag?.i,j));
+ const focus=drag||hover;
+ if(focus&&!directed(face(run.hand[focus.i],run.heat)))return;
+ target=j;aimAt(focus?.i,focus?.from);if(!focus)write(report(run,null,j));
 }
 function pick(i){choose(run,i);notice='';sound('deal');draw()}
 stage.addEventListener('click',ev=>{
@@ -70,23 +82,26 @@ function point(ev){const box=stage.getBoundingClientRect();return {x:(ev.clientX
 stage.addEventListener('pointerdown',ev=>{
  const b=ev.target.closest('[data-play]');if(!b||ev.button!==0||panel||busy||drag)return;
  const i=+b.dataset.play,from=point(ev);drag={i,from,id:ev.pointerId,b};
- b.classList.add('aiming');stage.setPointerCapture(ev.pointerId);targetRing(run,target,from);write(report(run,i,target));
+ b.classList.add('aiming');stage.setPointerCapture(ev.pointerId);aimAt(i,from);
 });
 stage.addEventListener('pointermove',ev=>{
  if(panel||busy||run.mode!=='combat')return;
  if(drag&&ev.pointerId!==drag.id)return;
- if(drag){const enemy=document.elementFromPoint(ev.clientX,ev.clientY)?.closest('[data-foe]');if(enemy)select(+enemy.dataset.foe);return}
+ if(drag){const enemy=document.elementFromPoint(ev.clientX,ev.clientY)?.closest('[data-foe]');if(enemy&&directed(face(run.hand[drag.i],run.heat)))select(+enemy.dataset.foe);return}
  const card=ev.target.closest('[data-play]');
- if(card){targetRing(run,target,point(ev));write(report(run,+card.dataset.play,target))}
- else{targetRing(run,target,null);write(report(run,null,target))}
+ if(card)aimAt(+card.dataset.play,point(ev));
+ else if(stage.dataset.aim!=='idle'){aimAt(null,null);write(report(run,null,target))}
 });
-function release(){if(drag){drag.b.classList.remove('aiming');drag=null;targetRing(run,target,null)}}
+function release(){if(drag){drag.b.classList.remove('aiming');drag=null;aimAt(null,null);write(report(run,null,target))}}
 stage.addEventListener('pointerup',ev=>{
  if(!drag||drag.id!==ev.pointerId)return;
  const {i,from}=drag,at=point(ev),enemy=document.elementFromPoint(ev.clientX,ev.clientY)?.closest('[data-foe]');release();
- if(enemy||Math.hypot(at.x-from.x,at.y-from.y)<14||at.y>135&&at.y<425&&at.x>0&&at.x<1200)cast(i,enemy?+enemy.dataset.foe:target);
+ if(enemy||Math.hypot(at.x-from.x,at.y-from.y)<14||at.y>135&&at.y<425&&at.x>0&&at.x<1200)cast(i,enemy&&directed(face(run.hand[i],run.heat))?+enemy.dataset.foe:target);
 });
 stage.addEventListener('pointercancel',ev=>{if(drag?.id===ev.pointerId)release()});window.addEventListener('blur',release);
+stage.addEventListener('pointerleave',()=>{
+ if(!drag&&!busy&&!panel&&run.mode==='combat'){aimAt(null,null);write(report(run,null,target))}
+});
 window.addEventListener('keydown',ev=>{
  if(ev.repeat||busy||ev.ctrlKey||ev.altKey||ev.metaKey)return;
  const k=ev.key.toLowerCase();if(k==='escape'){release();close();return}if(drag)return;

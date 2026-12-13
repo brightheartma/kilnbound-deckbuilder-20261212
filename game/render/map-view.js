@@ -6,13 +6,13 @@ const crest={Fight:'M16 12L42 25L64 11L60 42L40 66L20 42ZM26 34L36 40M54 34L44 4
 export function chamberMap(r,readOnly=false){
  const edges=rooms.flatMap(n=>next(n.id).map(to=>{
   const [x,y]=coords[n.id],[a,b]=coords[to],visited=r.path.includes(n.id)&&r.path.includes(to),active=n.id===r.room;
-  return `<path d="M${x} ${y}C${x+96} ${y} ${a-96} ${b} ${a} ${b}" fill="none" stroke="${visited?'#b24325':active?'#d97706':'#31537b'}" stroke-width="${visited||active?9:5}" stroke-dasharray="${visited?'none':'11 7'}"/>`;
+  return `<path d="M${x} ${y}C${x+96} ${y} ${a-96} ${b} ${a} ${b}" fill="none" stroke="${visited?'#bd3421':active?'#c26400':'#153a75'}" stroke-width="${visited||active?12:7}" stroke-dasharray="${visited?'none':'14 7'}"/>`;
  }));
- return landscape(true)+`<div class="paper"></div><div class="maptitle">The Porcelain Road</div><div class="acts"><b>I　Kindling</b><b>II　Vitrification</b><b>III　Coronation</b></div>
+ return landscape(true)+`<div class="paper parchment"></div><div class="maptitle">The Porcelain Road</div><div class="acts"><b>I　Kindling</b><b>II　Vitrification</b><b>III　Coronation</b></div>
  <svg class="routes" viewBox="0 0 1200 750">${edges.join('')}</svg>
  ${rooms.map(n=>{
   const [x,y]=coords[n.id], active=next(r.room).includes(n.id), visited=r.path.includes(n.id);
-  return `<button data-room="${n.id}" style="left:${x}px;top:${y}px" ${!active||readOnly?'disabled':''} class="room ${active?'open':''} ${visited?'visited':''} ${n.type}">
+  return `<button data-room="${n.id}" style="left:${x}px;top:${y}px" ${!active||readOnly?'disabled':''} class="room ${active?'open':''} ${visited?'visited':''} ${r.room===n.id?'current':''} ${n.type}">
    <svg viewBox="0 0 80 80"><path d="${crest[n.type]}" fill="none" stroke="currentColor" stroke-width="5" stroke-linejoin="round"/></svg>
    <span>${visited?'✓ ':''}${n.name}<small>${n.type}</small></span></button>`;
  }).join('')}<div class="roadnote">${readOnly?'M · Return to battle':r.room<0?'Enter the Gate　 /　 Forge heat. Temper porcelain. Defeat the Sovereign.':'Choose a gold chamber　 /　 The red path is yours.'}</div>${scaleLine()}`;

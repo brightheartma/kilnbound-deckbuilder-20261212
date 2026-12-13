@@ -15,6 +15,7 @@ export function report(r,i,target){
 export function outcome(e){
  const lead=`Heat ${e.before} → ${e.blast?'10 → 3':e.after}`;
  if(e.blast)return `${lead}　OVERHEAT!　${e.blast} AOE + 3 Burn　·　${e.self?'−'+e.self+' HP · no Glaze':'Glaze prevents cracking'}`;
- const hit=e.hits.length?e.hits.map(h=>h.loss).join(' + ')+' damage':`Glaze ${e.glaze}`;
+ const hit=e.hits.length?e.hits.map(h=>h.loss).join(' + ')+' damage'+(e.shield?` · +${e.shield} Glaze`:''):
+  e.shield?`Glaze ${e.glaze}`:[e.c.draw&&`Draw ${e.c.draw}`,e.c.spark&&`+${e.c.spark} Spark`].filter(Boolean).join(' · ');
  return `${e.c.name}　 /　${lead}　·　${hit}　·　${danger(e.incoming)}`;
 }

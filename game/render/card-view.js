@@ -15,7 +15,7 @@ export function fan(r){
  const count=r.hand.length, gap=Math.min(162,604/Math.max(1,count-1));
  return `<div class="fan">${r.hand.map((card,i)=>{
   const d=(i-(count-1)/2)*gap;
-  return tablet(card,r.heat,`data-play="${i}" aria-disabled="${!!costError(r,i)}"`,i+1,`--x:${d}px;--y:${d*d/5700}px;--turn:${d/46}deg`);
+  return tablet(card,r.heat,`data-play="${i}" aria-disabled="${!!costError(r,i)}"`,i+1,`--x:${d}px;--y:${d*d/8000}px;--turn:${d/46}deg`);
  }).join('')}</div>`;
 }
 export function collection(list,forge=false){return `<div class="collection">${list.map((card,i)=>tablet(card,0,forge&&!card.plus?`data-choice="${i}"`:'disabled')).join('')}</div>`}

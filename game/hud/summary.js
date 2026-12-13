@@ -1,6 +1,7 @@
 import {inventory} from './hud.js';
 import {landscape} from '../render/courtyard.js';
 import {rooms} from '../mechanics/map.js';
+import {art,cast} from '../core/assets.js';
 import {portrait} from '../render/porcelain.js';
 export function ending(r){
  const s=r.stats,won=r.mode==='victory';
@@ -12,6 +13,6 @@ export function ending(r){
  <div class="numbers">${[[s.wins,'Fights won'],[s.turns,'Turns'],[s.played,'Cards played'],[s.fired,'Kiln-Fired'],[s.blocked,'Blocked'],[s.blasts,'Overheats']].map(([n,l])=>`<div><b>${n}</b>${l}</div>`).join('')}</div>
  <p>${s.safe} shielded blasts　·　${s.cracks} HP lost to cracks　·　${s.cools} quenches</p>
  <p>${s.upgrades} upgrades　·　${s.peak} peak hit　·　${r.deck.length} cards</p>
- <div>${inventory(r)}</div></article><div class="master">${portrait(won?4:3)}</div>
+ <div>${inventory(r)}</div></article><div class="master">${art(cast[won?4:3],portrait(won?4:3))}</div>
  <button class="primary" data-ui="restart">New Journey　↻</button></section>`;
 }

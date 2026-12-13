@@ -25,16 +25,30 @@ export function costError(r,i){
  if(c.cool>r.heat)return 'Need '+c.cool+' Heat';
  return '';
 }
+// Direct strikes are single or multi-target. An overheat adds a separate wave;
+// never let a splash accidentally multiply the triggering strike.
+export function directed(c){return !!(c.hit||c.burn||c.weak)&&!c.all}
+function gain(r,c){return (c.block||0)+(c.cool&&r.relics.includes(1)?3:0)}
+function targets(r,c,target){
+ const alive=r.foes.flatMap((foe,j)=>foe.hp>0?[j]:[]);
+ const direct=c.all?alive:directed(c)?[alive.includes(target)?target:alive[0]].filter(Number.isInteger):[];
+ const wave=r.heat+(c.heat||0)>=10;
+ const affected=[...(wave?alive:direct)];
+ if(gain(r,c)||c.heal||c.thorn)affected.push(-1);
+ return {direct,affected};
+}
+export function recipients(r,c,target){return targets(r,c,target).affected}
 export function play(r,i,target){
  if(costError(r,i))return null;
  if(!r.foes[target]?.hp)target=r.foes.findIndex(e=>e.hp>0);
  if(target<0)return null;
  const [card]=r.hand.splice(i,1), c=face(card,r.heat), s=r.stats;
- const ev={c,target,before:r.heat,hits:[],shield:0,blast:0,self:0};
+ const plan=targets(r,c,target);
+ const ev={c,target,affected:plan.affected,before:r.heat,hits:[],shield:0,blast:0,self:0};
  s.played++;if(c.fired)s.fired++;
  r.sparks+=c.spark-c.cost;
  if(c.cool){r.heat-=c.cool;s.cools++;}
- ev.shield=(c.block||0)+(c.cool&&r.relics.includes(1)?3:0);
+ ev.shield=gain(r,c);
  r.glaze+=ev.shield;
  r.thorn+=c.thorn||0;r.hp=Math.min(r.max,r.hp+(c.heal||0));
  r.heat=Math.min(10,r.heat+(c.heat||0));
@@ -44,7 +58,7 @@ export function play(r,i,target){
  }
  r.foes.forEach((e,j)=>{
   if(!e.hp)return;
-  const direct=c.all||j===target, hp=e.hp;
+  const direct=plan.direct.includes(j), hp=e.hp;
   if(direct){
    if(c.hit)strike(e,c.hit);
    if(c.burn)e.burn+=c.burn+(r.relics.includes(2)?2:0);

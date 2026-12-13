@@ -1,12 +1,12 @@
 [
   {
-    "name": "01-combat-cover.png",
+    "name": "01-combat-cover.jpg",
     "query": "?seed=27",
     "viewport": [
-      896,
-      560
+      1024,
+      640
     ],
-    "delayMs": 245,
+    "delayMs": 365,
     "actions": [
       "r0",
       "p1:0",
@@ -54,14 +54,15 @@
       "p1:0",
       "e",
       "p4:1"
-    ]
+    ],
+    "quality": 89
   },
   {
-    "name": "02-overheat-consequence.png",
+    "name": "02-overheat-consequence.jpg",
     "query": "?seed=27",
     "viewport": [
-      768,
-      480
+      1024,
+      640
     ],
     "delayMs": 370,
     "actions": [
@@ -122,14 +123,15 @@
       "p1:0",
       "p3:0",
       "p1:0"
-    ]
+    ],
+    "quality": 91
   },
   {
-    "name": "03-chamber-map.png",
+    "name": "03-chamber-map.jpg",
     "query": "?seed=27",
     "viewport": [
-      896,
-      560
+      1024,
+      640
     ],
     "delayMs": 210,
     "actions": [
@@ -174,14 +176,15 @@
       "c1",
       "r6",
       "c1"
-    ]
+    ],
+    "quality": 93
   },
   {
-    "name": "04-victory-summary.png",
+    "name": "04-victory-summary.jpg",
     "query": "?seed=27",
     "viewport": [
-      768,
-      480
+      1024,
+      640
     ],
     "delayMs": 200,
     "actions": [
@@ -250,6 +253,7 @@
       "e",
       "p2:0",
       "p0:0"
-    ]
+    ],
+    "quality": 94
   }
 ]
